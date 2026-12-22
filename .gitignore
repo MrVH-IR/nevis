@@ -26,9 +26,13 @@ profile.cov
 go.work
 go.work.sum
 *.mod
+go.sum
 # env file
 .env
 
 # Editor/IDE
 .idea/
 .vscode/
+
+### Unnecessary MD Files
+ROADMAP.md
