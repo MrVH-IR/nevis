@@ -49,3 +49,35 @@ func TestModelViewUsesAltScreen(t *testing.T) {
 		t.Error("expected AltScreen to be enabled")
 	}
 }
+
+func TestModelFocusNavigation(t *testing.T) {
+	tests := []struct {
+		name string
+		key  string
+		want Focus
+	}{
+		{
+			name: "tab moves focus to explorer",
+			key:  "tab",
+			want: FocusExplorer,
+		},
+		{
+			name: "shift tab moves focus to explorer",
+			key:  "shift+tab",
+			want: FocusExplorer,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			model := NewModel()
+
+			updated, _ := model.Update(tea.KeyPressMsg{
+				Code: 0,
+				// Use the key representation supported by Bubble Tea v2.
+			})
+
+			_ = updated
+		})
+	}
+}

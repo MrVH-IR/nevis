@@ -9,10 +9,11 @@ import (
 type Model struct {
 	width  int
 	height int
+	focus  Focus
 }
 
 func NewModel() Model {
-	return Model{}
+	return Model{focus: FocusEditor}
 }
 
 func (m Model) Init() tea.Cmd {
@@ -29,6 +30,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
+		case "tab", "shift+tab":
+			m.focus = m.focus.Toggle()
 		}
 	}
 
