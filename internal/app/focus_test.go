@@ -30,8 +30,10 @@ func TestFocusToggle(t *testing.T) {
 }
 
 func TestNewModelInitialFocus(t *testing.T) {
-	model := NewModel()
-
+	model, err := NewModel()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if model.focus != FocusEditor {
 		t.Errorf("initial focus = %v, want %v", model.focus, FocusEditor)
 	}

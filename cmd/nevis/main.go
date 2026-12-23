@@ -22,7 +22,12 @@ func main() {
 
 func run(args []string, stdout, stderr io.Writer) error {
 	return runWith(args, stdout, stderr, func() error {
-		_, err := tea.NewProgram(app.NewModel()).Run()
+		model, err := app.NewModel()
+		if err != nil {
+			return err
+		}
+
+		_, err = tea.NewProgram(model).Run()
 		return err
 	})
 }

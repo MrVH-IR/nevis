@@ -1,6 +1,7 @@
 package ui
 
 import (
+	filesystem "nevis/internal/explorer"
 	"strings"
 
 	editorView "nevis/internal/ui/components/editor"
@@ -22,7 +23,7 @@ const (
 	welcomeMessage              = "Welcome to Nevis."
 )
 
-func RenderLayout(width, height int, editorFocused bool, explorerFocused bool) string {
+func RenderLayout(width, height int, editorFocused bool, explorerFocused bool, currentDir string, entries []filesystem.Entry) string {
 	if width <= 0 || height <= 0 {
 		return terminalSizeWaitingMessage
 	}
@@ -37,7 +38,7 @@ func RenderLayout(width, height int, editorFocused bool, explorerFocused bool) s
 	bodyHeight := height - 1
 	editorHeight := bodyHeight - 2
 
-	explorer := explorerView.Render(explorerWidth, bodyHeight, explorerFocused)
+	explorer := explorerView.Render(explorerWidth, bodyHeight, explorerFocused, currentDir, entries)
 
 	divider := strings.Repeat("│\n", bodyHeight-1) + "│"
 

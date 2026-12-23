@@ -8,7 +8,7 @@ import (
 )
 
 func TestNewModel(t *testing.T) {
-	model := NewModel()
+	model := newTestModel(t)
 
 	if model.width != 0 || model.height != 0 {
 		t.Errorf("initial width = %d, want 0, initial height = %d, want 0", model.width, model.height)
@@ -16,7 +16,8 @@ func TestNewModel(t *testing.T) {
 }
 
 func TestModelView(t *testing.T) {
-	model := NewModel()
+	model := newTestModel(t)
+
 	model.width = 100
 	model.height = 30
 
@@ -28,7 +29,7 @@ func TestModelView(t *testing.T) {
 }
 
 func TestModelUpdateWindowSize(t *testing.T) {
-	model := NewModel()
+	model := newTestModel(t)
 
 	update, cmd := model.Update(tea.WindowSizeMsg{
 		Width:  800,
@@ -54,7 +55,7 @@ func TestModelUpdateWindowSize(t *testing.T) {
 }
 
 func TestModelViewUsesAltScreen(t *testing.T) {
-	model := NewModel()
+	model := newTestModel(t)
 
 	view := model.View()
 
@@ -83,7 +84,7 @@ func TestModelFocusNavigation(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			model := NewModel()
+			model := newTestModel(t)
 
 			updated, _ := model.Update(tea.KeyPressMsg{
 				Code: 0,
@@ -96,7 +97,7 @@ func TestModelFocusNavigation(t *testing.T) {
 }
 
 func TestModelUpdateTabTogglesFocus(t *testing.T) {
-	model := NewModel()
+	model := newTestModel(t)
 
 	updated, cmd := model.Update(
 		tea.KeyPressMsg(tea.Key{Code: '\t'}),
@@ -124,4 +125,15 @@ func TestModelUpdateTabTogglesFocus(t *testing.T) {
 	if updatedModel.focus != FocusEditor {
 		t.Fatalf("expected focus %v, got %v", FocusEditor, updatedModel.focus)
 	}
+}
+
+func newTestModel(t *testing.T) Model {
+	t.Helper()
+
+	model, err := NewModel()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return model
 }
