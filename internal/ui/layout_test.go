@@ -1,12 +1,25 @@
 package ui
 
 import (
+	filesystem "nevis/internal/explorer"
+	"os"
 	"strings"
 	"testing"
 )
 
 func TestRenderLayout(t *testing.T) {
-	got := RenderLayout(120, 40)
+	entries := []filesystem.Entry{
+		{Name: "cmd", IsDir: true},
+		{Name: "internal", IsDir: true},
+		{Name: "main.go", IsDir: false},
+	}
+
+	currentDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := RenderLayout(120, 40, true, true, currentDir, entries)
 
 	expected := []string{
 		"EXPLORER",
@@ -24,7 +37,18 @@ func TestRenderLayout(t *testing.T) {
 }
 
 func TestRenderLayoutWithoutTerminalSize(t *testing.T) {
-	got := RenderLayout(0, 0)
+	entries := []filesystem.Entry{
+		{Name: "cmd", IsDir: true},
+		{Name: "internal", IsDir: true},
+		{Name: "main.go", IsDir: false},
+	}
+
+	currentDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := RenderLayout(0, 0, true, true, currentDir, entries)
 
 	if !strings.Contains(got, "Waiting for terminal size") {
 		t.Errorf("unexpected layout: %q", got)
@@ -32,7 +56,17 @@ func TestRenderLayoutWithoutTerminalSize(t *testing.T) {
 }
 
 func TestRenderLayoutWithSmallTerminal(t *testing.T) {
-	got := RenderLayout(30, 5)
+	entries := []filesystem.Entry{
+		{Name: "cmd", IsDir: true},
+		{Name: "internal", IsDir: true},
+		{Name: "main.go", IsDir: false},
+	}
+
+	currentDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := RenderLayout(30, 5, true, true, currentDir, entries)
 
 	if got != terminalSizeTooSmallMessage {
 		t.Errorf("got %q, want %q", got, terminalSizeTooSmallMessage)
@@ -40,7 +74,17 @@ func TestRenderLayoutWithSmallTerminal(t *testing.T) {
 }
 
 func TestRenderLayoutEditorContentIsSeparated(t *testing.T) {
-	got := RenderLayout(120, 40)
+	entries := []filesystem.Entry{
+		{Name: "cmd", IsDir: true},
+		{Name: "internal", IsDir: true},
+		{Name: "main.go", IsDir: false},
+	}
+
+	currentDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := RenderLayout(120, 40, true, true, currentDir, entries)
 	lines := strings.Split(got, "\n")
 
 	editorLine := -1
@@ -71,4 +115,15 @@ func TestRenderLayoutEditorContentIsSeparated(t *testing.T) {
 			contentLine,
 		)
 	}
+}
+
+func renderTestLayout(width, height int) string {
+	return RenderLayout(
+		width,
+		height,
+		true,
+		true,
+		"/home/user/project",
+		nil,
+	)
 }

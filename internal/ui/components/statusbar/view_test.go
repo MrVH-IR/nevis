@@ -8,7 +8,7 @@ import (
 )
 
 func TestRender(t *testing.T) {
-	got := Render(80, true)
+	got := Render(80)
 
 	if !strings.Contains(got, "Nevis | Ready") {
 		t.Fatal("rendered status bar does not contain expected content")
@@ -18,7 +18,7 @@ func TestRender(t *testing.T) {
 func TestRenderWidth(t *testing.T) {
 	const width = 80
 
-	got := Render(width, true)
+	got := Render(width)
 
 	if lipgloss.Width(got) != width {
 		t.Errorf("rendered width = %d, want %d", lipgloss.Width(got), width)
