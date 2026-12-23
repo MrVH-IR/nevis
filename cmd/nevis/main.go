@@ -5,7 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"nevis/internal/app"
 	"os"
+
+	tea "charm.land/bubbletea/v2"
 )
 
 const version = "0.1.0"
@@ -18,6 +21,13 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) error {
+	return runWith(args, stdout, stderr, func() error {
+		_, err := tea.NewProgram(app.NewModel()).Run()
+		return err
+	})
+}
+
+func runWith(args []string, stdout, stderr io.Writer, startApp func() error) error {
 	flags := flag.NewFlagSet("nevis", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 
@@ -46,16 +56,5 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 
-	files := flags.Args()
-
-	if len(files) == 0 {
-		fmt.Fprintln(stdout, "Nevis: no files specified")
-		return nil
-	}
-
-	for _, file := range files {
-		fmt.Fprintln(stdout, file)
-	}
-
-	return nil
+	return startApp()
 }
