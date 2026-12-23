@@ -8,7 +8,7 @@ import (
 )
 
 func TestRender(t *testing.T) {
-	got := Render(28, 20)
+	got := Render(28, 20, true)
 
 	expected := []string{
 		"EXPLORER",
@@ -28,7 +28,7 @@ func TestRenderWithDimensions(t *testing.T) {
 		height = 20
 	)
 
-	got := Render(width, height)
+	got := Render(width, height, true)
 	lines := strings.Split(got, "\n")
 
 	if len(lines) < height {

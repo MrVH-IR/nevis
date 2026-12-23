@@ -39,7 +39,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) View() tea.View {
-	view := tea.NewView(ui.RenderLayout(m.width, m.height))
+	view := tea.NewView(ui.RenderLayout(m.width, m.height, m.focus == FocusEditor, m.focus == FocusExplorer))
 
 	view.AltScreen = true
 

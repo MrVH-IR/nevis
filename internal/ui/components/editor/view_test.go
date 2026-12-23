@@ -6,7 +6,7 @@ import (
 )
 
 func TestRender(t *testing.T) {
-	got := Render(80, 20, "Welcome to Nevis.")
+	got := Render(80, 20, "Welcome to Nevis.", true)
 
 	expected := []string{
 		"EDITOR",
@@ -21,7 +21,7 @@ func TestRender(t *testing.T) {
 }
 
 func TestRenderContentIsSeparatedFromTitle(t *testing.T) {
-	got := Render(80, 20, "Welcome to Nevis.")
+	got := Render(80, 20, "Welcome to Nevis.", true)
 	lines := strings.Split(got, "\n")
 
 	titleLine := -1

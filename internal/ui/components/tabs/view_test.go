@@ -8,7 +8,7 @@ import (
 )
 
 func TestRender(t *testing.T) {
-	got := Render(40, 1, true)
+	got := Render(40, 1)
 
 	if !strings.Contains(got, "TABS") {
 		t.Fatal("rendered tabs does not contain TABS")
@@ -21,7 +21,7 @@ func TestRenderDimensions(t *testing.T) {
 		height = 1
 	)
 
-	got := Render(width, height, true)
+	got := Render(width, height)
 
 	if lipgloss.Width(got) > width {
 		t.Errorf("rendered width = %d, exceeds %d", lipgloss.Width(got), width)

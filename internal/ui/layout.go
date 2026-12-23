@@ -1,11 +1,12 @@
 package ui
 
 import (
+	"strings"
+
 	editorView "nevis/internal/ui/components/editor"
 	explorerView "nevis/internal/ui/components/explorer"
 	statusView "nevis/internal/ui/components/statusbar"
 	tabsView "nevis/internal/ui/components/tabs"
-	"strings"
 
 	"charm.land/lipgloss/v2"
 )
@@ -21,7 +22,7 @@ const (
 	welcomeMessage              = "Welcome to Nevis."
 )
 
-func RenderLayout(width, height int) string {
+func RenderLayout(width, height int, editorFocused bool, explorerFocused bool) string {
 	if width <= 0 || height <= 0 {
 		return terminalSizeWaitingMessage
 	}
@@ -36,20 +37,17 @@ func RenderLayout(width, height int) string {
 	bodyHeight := height - 1
 	editorHeight := bodyHeight - 2
 
-	explorer := explorerView.Render(explorerWidth, bodyHeight)
+	explorer := explorerView.Render(explorerWidth, bodyHeight, explorerFocused)
 
-	divider := strings.TrimSuffix(
-		strings.Repeat("│\n", bodyHeight),
-		"\n",
-	)
+	divider := strings.Repeat("│\n", bodyHeight-1) + "│"
 
-	tabs := tabsView.Render(editorWidth, 1, true)
+	tabs := tabsView.Render(editorWidth, 1)
 
 	horizontalDivider := lipgloss.NewStyle().
 		Width(editorWidth).
 		Render(strings.Repeat("─", editorWidth))
 
-	editor := editorView.Render(editorWidth, editorHeight, welcomeMessage)
+	editor := editorView.Render(editorWidth, editorHeight, welcomeMessage, editorFocused)
 
 	editorArea := lipgloss.JoinVertical(
 		lipgloss.Left,
@@ -65,7 +63,7 @@ func RenderLayout(width, height int) string {
 		editorArea,
 	)
 
-	statusBar := statusView.Render(width, true)
+	statusBar := statusView.Render(width)
 
 	return lipgloss.JoinVertical(
 		lipgloss.Left,

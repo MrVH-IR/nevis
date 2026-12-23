@@ -6,7 +6,7 @@ import (
 )
 
 func TestRenderLayout(t *testing.T) {
-	got := RenderLayout(120, 40)
+	got := RenderLayout(120, 40, true, true)
 
 	expected := []string{
 		"EXPLORER",
@@ -24,7 +24,7 @@ func TestRenderLayout(t *testing.T) {
 }
 
 func TestRenderLayoutWithoutTerminalSize(t *testing.T) {
-	got := RenderLayout(0, 0)
+	got := RenderLayout(0, 0, true, true)
 
 	if !strings.Contains(got, "Waiting for terminal size") {
 		t.Errorf("unexpected layout: %q", got)
@@ -32,7 +32,7 @@ func TestRenderLayoutWithoutTerminalSize(t *testing.T) {
 }
 
 func TestRenderLayoutWithSmallTerminal(t *testing.T) {
-	got := RenderLayout(30, 5)
+	got := RenderLayout(30, 5, true, true)
 
 	if got != terminalSizeTooSmallMessage {
 		t.Errorf("got %q, want %q", got, terminalSizeTooSmallMessage)
@@ -40,7 +40,7 @@ func TestRenderLayoutWithSmallTerminal(t *testing.T) {
 }
 
 func TestRenderLayoutEditorContentIsSeparated(t *testing.T) {
-	got := RenderLayout(120, 40)
+	got := RenderLayout(120, 40, true, true)
 	lines := strings.Split(got, "\n")
 
 	editorLine := -1

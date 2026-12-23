@@ -2,11 +2,12 @@ package explorer
 
 import "charm.land/lipgloss/v2"
 
-func Render(width, height int) string {
-	content := lipgloss.NewStyle().
-		Bold(true).
-		Render("EXPLORER") +
-		"\n\nFile browser"
+func Render(width, height int, focused bool) string {
+	title := lipgloss.NewStyle().
+		Bold(focused).
+		Render("EXPLORER")
+
+	content := title + "\n\nFile browser"
 
 	return lipgloss.NewStyle().
 		Width(width).
