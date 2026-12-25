@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	filesystem "nevis/internal/explorer"
+	"nevis/internal/storage"
 	"nevis/internal/ui"
 	"os"
 
@@ -10,13 +11,15 @@ import (
 )
 
 type Model struct {
-	width         int
-	height        int
-	focus         Focus
-	selectedIndex int
-	navigator     *filesystem.Navigator
-	entries       []filesystem.Entry
-	statusMessage string
+	width             int
+	height            int
+	focus             Focus
+	selectedIndex     int
+	navigator         *filesystem.Navigator
+	entries           []filesystem.Entry
+	statusMessage     string
+	openedFilePath    string
+	openedFileContent []byte
 }
 
 func NewModel() (Model, error) {
@@ -66,7 +69,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.selectedIndex++
 			}
 		case "enter":
-			m.openSelectedDirectory()
+			m.openSelectedItem()
+		}
+	case tea.MouseClickMsg:
+		if msg.Button == tea.MouseLeft {
+			m.selectExplorerEntry(msg)
 		}
 	}
 
@@ -141,4 +148,45 @@ func (m *Model) openSelectedDirectory() {
 	m.entries = nextEntries
 	m.selectedIndex = 0
 	m.statusMessage = "Ready"
+}
+
+func (m *Model) openSelectedItem() {
+	if m.focus != FocusExplorer {
+		return
+	}
+
+	if m.selectedIndex < 0 || m.selectedIndex >= len(m.entries) {
+		return
+	}
+
+	selected := m.entries[m.selectedIndex]
+
+	if selected.IsDir {
+		m.openSelectedDirectory()
+		return
+	}
+
+	content, err := storage.ReadFile(selected.Path)
+	if err != nil {
+		m.statusMessage = err.Error()
+		return
+	}
+
+	m.openedFilePath = selected.Path
+	m.openedFileContent = content
+	m.statusMessage = "Opened: " + selected.Name
+}
+
+func (m *Model) selectExplorerEntry(msg tea.MouseClickMsg) {
+	if m.focus != FocusExplorer {
+		return
+	}
+
+	index := msg.Y - 2
+
+	if index < 0 || index >= len(m.entries) {
+		return
+	}
+
+	m.selectedIndex = index
 }

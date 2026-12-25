@@ -216,3 +216,224 @@ func TestModelEnterParentDirectory(t *testing.T) {
 		t.Errorf("selected index = %d, want 0", got.selectedIndex)
 	}
 }
+
+func TestModelOpenSelectedFile(t *testing.T) {
+	root := t.TempDir()
+	filePath := filepath.Join(root, "hello.txt")
+	want := []byte("Hello, Nevis!\n")
+
+	if err := os.WriteFile(filePath, want, 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	model := newTestModel(t)
+
+	navigator, err := filesystem.NewNavigator(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := filesystem.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model.navigator = navigator
+	model.entries = entries
+	model.focus = FocusExplorer
+
+	for i, entry := range entries {
+		if entry.Name == "hello.txt" {
+			model.selectedIndex = i
+			break
+		}
+	}
+
+	updated, cmd := model.Update(
+		tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter}),
+	)
+
+	if cmd != nil {
+		t.Fatal("unexpected command")
+	}
+
+	got := updated.(Model)
+
+	if got.openedFilePath != filePath {
+		t.Errorf("openedFilePath = %q, want %q",
+			got.openedFilePath, filePath)
+	}
+
+	if string(got.openedFileContent) != string(want) {
+		t.Errorf("openedFileContent = %q, want %q",
+			got.openedFileContent, want)
+	}
+
+	if !strings.Contains(got.statusMessage, "hello.txt") {
+		t.Errorf("statusMessage = %q, want filename",
+			got.statusMessage)
+	}
+}
+
+func TestModelOpenEmptyFile(t *testing.T) {
+	root := t.TempDir()
+	filePath := filepath.Join(root, "empty.txt")
+
+	if err := os.WriteFile(filePath, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	model := newTestModel(t)
+
+	navigator, err := filesystem.NewNavigator(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := filesystem.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model.navigator = navigator
+	model.entries = entries
+	model.focus = FocusExplorer
+
+	for i, entry := range entries {
+		if entry.Name == "empty.txt" {
+			model.selectedIndex = i
+			break
+		}
+	}
+
+	updated, _ := model.Update(
+		tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter}),
+	)
+
+	got := updated.(Model)
+
+	if got.openedFilePath != filePath {
+		t.Errorf("openedFilePath = %q, want %q",
+			got.openedFilePath, filePath)
+	}
+
+	if len(got.openedFileContent) != 0 {
+		t.Errorf("content length = %d, want 0",
+			len(got.openedFileContent))
+	}
+}
+
+func TestModelOpenDeletedFile(t *testing.T) {
+	root := t.TempDir()
+	filePath := filepath.Join(root, "deleted.txt")
+
+	if err := os.WriteFile(filePath, []byte("content"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	model := newTestModel(t)
+
+	navigator, err := filesystem.NewNavigator(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := filesystem.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model.navigator = navigator
+	model.entries = entries
+	model.focus = FocusExplorer
+	model.openedFilePath = "previous.txt"
+	model.openedFileContent = []byte("previous content")
+
+	for i, entry := range entries {
+		if entry.Name == "deleted.txt" {
+			model.selectedIndex = i
+			break
+		}
+	}
+
+	if err := os.Remove(filePath); err != nil {
+		t.Fatal(err)
+	}
+
+	updated, _ := model.Update(
+		tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter}),
+	)
+
+	got := updated.(Model)
+
+	if got.openedFilePath != "previous.txt" {
+		t.Errorf("openedFilePath = %q, want previous.txt",
+			got.openedFilePath)
+	}
+
+	if string(got.openedFileContent) != "previous content" {
+		t.Errorf("openedFileContent = %q, want previous content",
+			got.openedFileContent)
+	}
+
+	if got.statusMessage == "Ready" {
+		t.Error("expected an error status message")
+	}
+}
+
+func TestModelMouseSelectExplorerEntry(t *testing.T) {
+	root := t.TempDir()
+
+	if err := os.WriteFile(
+		filepath.Join(root, "hello.txt"),
+		[]byte("Hello"),
+		0644,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	model := newTestModel(t)
+
+	navigator, err := filesystem.NewNavigator(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := filesystem.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model.navigator = navigator
+	model.entries = entries
+	model.focus = FocusExplorer
+
+	fileIndex := -1
+	for i, entry := range entries {
+		if entry.Name == "hello.txt" {
+			fileIndex = i
+			break
+		}
+	}
+
+	if fileIndex == -1 {
+		t.Fatal("hello.txt not found")
+	}
+
+	updated, cmd := model.Update(tea.MouseClickMsg{
+		Button: tea.MouseLeft,
+		X:      5,
+		Y:      fileIndex + 2,
+	})
+
+	if cmd != nil {
+		t.Fatal("unexpected command")
+	}
+
+	got := updated.(Model)
+
+	if got.selectedIndex != fileIndex {
+		t.Fatalf("selectedIndex = %d, want %d",
+			got.selectedIndex, fileIndex)
+	}
+}
