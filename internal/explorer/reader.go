@@ -33,7 +33,7 @@ func ReadDir(path string) ([]Entry, error) {
 
 	parent := Entry{
 		Name:  "..",
-		Path:  filepath.Join(path),
+		Path:  filepath.Dir(path),
 		IsDir: true,
 	}
 
