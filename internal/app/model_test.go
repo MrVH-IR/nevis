@@ -1,6 +1,9 @@
 package app
 
 import (
+	filesystem "nevis/internal/explorer"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -64,43 +67,13 @@ func TestModelViewUsesAltScreen(t *testing.T) {
 	}
 }
 
-func TestModelFocusNavigation(t *testing.T) {
-	tests := []struct {
-		name string
-		key  string
-		want Focus
-	}{
-		{
-			name: "tab moves focus to explorer",
-			key:  "tab",
-			want: FocusExplorer,
-		},
-		{
-			name: "shift tab moves focus to explorer",
-			key:  "shift+tab",
-			want: FocusExplorer,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			model := newTestModel(t)
-
-			updated, _ := model.Update(tea.KeyPressMsg{
-				Code: 0,
-				// Use the key representation supported by Bubble Tea v2.
-			})
-
-			_ = updated
-		})
-	}
-}
-
 func TestModelUpdateTabTogglesFocus(t *testing.T) {
 	model := newTestModel(t)
 
 	updated, cmd := model.Update(
-		tea.KeyPressMsg(tea.Key{Code: '\t'}),
+		tea.KeyPressMsg(tea.Key{
+			Code: tea.KeyTab,
+		}),
 	)
 
 	if cmd != nil {
@@ -117,7 +90,9 @@ func TestModelUpdateTabTogglesFocus(t *testing.T) {
 	}
 
 	updated, _ = updatedModel.Update(
-		tea.KeyPressMsg(tea.Key{Code: '\t'}),
+		tea.KeyPressMsg(tea.Key{
+			Code: tea.KeyTab,
+		}),
 	)
 
 	updatedModel = updated.(Model)
@@ -136,4 +111,108 @@ func newTestModel(t *testing.T) Model {
 	}
 
 	return model
+}
+
+func TestModelEnterSelectedDirectory(t *testing.T) {
+	root := t.TempDir()
+	subDir := filepath.Join(root, "subdir")
+
+	if err := os.Mkdir(subDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	model := newTestModel(t)
+
+	navigator, err := filesystem.NewNavigator(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := filesystem.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model.navigator = navigator
+	model.entries = entries
+	model.focus = FocusExplorer
+
+	for i, entry := range entries {
+		if entry.Name == "subdir" {
+			model.selectedIndex = i
+			break
+		}
+	}
+
+	updated, cmd := model.Update(
+		tea.KeyPressMsg(tea.Key{
+			Code: tea.KeyEnter,
+		}),
+	)
+
+	if cmd != nil {
+		t.Fatal("unexpected command")
+	}
+
+	got := updated.(Model)
+
+	if got.navigator.CurrentDir() != subDir {
+		t.Fatalf("current directory = %q, want %q",
+			got.navigator.CurrentDir(), subDir)
+	}
+
+	if got.selectedIndex != 0 {
+		t.Errorf("selected index = %d, want 0", got.selectedIndex)
+	}
+
+	if len(got.entries) != 1 || got.entries[0].Name != ".." {
+		t.Errorf("unexpected entries: %+v", got.entries)
+	}
+}
+
+func TestModelEnterParentDirectory(t *testing.T) {
+	root := t.TempDir()
+	subDir := filepath.Join(root, "subdir")
+
+	if err := os.Mkdir(subDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	model := newTestModel(t)
+
+	navigator, err := filesystem.NewNavigator(subDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := filesystem.ReadDir(subDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model.navigator = navigator
+	model.entries = entries
+	model.focus = FocusExplorer
+	model.selectedIndex = 0 // ".."
+
+	updated, cmd := model.Update(
+		tea.KeyPressMsg(tea.Key{
+			Code: tea.KeyEnter,
+		}),
+	)
+
+	if cmd != nil {
+		t.Fatal("unexpected command")
+	}
+
+	got := updated.(Model)
+
+	if got.navigator.CurrentDir() != root {
+		t.Fatalf("current directory = %q, want %q",
+			got.navigator.CurrentDir(), root)
+	}
+
+	if got.selectedIndex != 0 {
+		t.Errorf("selected index = %d, want 0", got.selectedIndex)
+	}
 }

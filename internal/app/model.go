@@ -16,6 +16,7 @@ type Model struct {
 	selectedIndex int
 	navigator     *filesystem.Navigator
 	entries       []filesystem.Entry
+	statusMessage string
 }
 
 func NewModel() (Model, error) {
@@ -33,9 +34,10 @@ func NewModel() (Model, error) {
 		return Model{}, fmt.Errorf("read initial directory: %w", err)
 	}
 	return Model{
-		focus:     FocusEditor,
-		navigator: navigator,
-		entries:   entries,
+		focus:         FocusEditor,
+		navigator:     navigator,
+		entries:       entries,
+		statusMessage: "Ready",
 	}, nil
 }
 
@@ -63,6 +65,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.focus == FocusExplorer && m.selectedIndex < len(m.entries)-1 {
 				m.selectedIndex++
 			}
+		case "enter":
+			m.openSelectedDirectory()
 		}
 	}
 
@@ -79,10 +83,62 @@ func (m Model) View() tea.View {
 			CurrentDir:      m.navigator.CurrentDir(),
 			Entries:         m.entries,
 			SelectedIndex:   m.selectedIndex,
+			StatusMessage:   m.statusMessage,
 		},
 	))
 
 	view.AltScreen = true
 
 	return view
+}
+
+func (m *Model) openSelectedDirectory() {
+	if m.focus != FocusExplorer {
+		return
+	}
+
+	if m.selectedIndex < 0 || m.selectedIndex >= len(m.entries) {
+		return
+	}
+
+	selected := m.entries[m.selectedIndex]
+
+	if !selected.IsDir {
+		return
+	}
+
+	/*
+	   Work on a temporary navigator to avoid changing the current
+	   directory if reading the destination directory fails.
+	*/
+
+	nextNavigator, err := filesystem.NewNavigator(m.navigator.CurrentDir())
+
+	if err != nil {
+		m.statusMessage = err.Error()
+		return
+	}
+
+	if selected.Name == ".." {
+		err = nextNavigator.GoUp()
+	} else {
+		err = nextNavigator.Enter(selected)
+	}
+
+	if err != nil {
+		m.statusMessage = err.Error()
+		return
+	}
+
+	nextEntries, err := filesystem.ReadDir(nextNavigator.CurrentDir())
+	if err != nil {
+		m.statusMessage = err.Error()
+		return
+	}
+
+	// Commit navigator only After everything succeeds.
+	m.navigator = nextNavigator
+	m.entries = nextEntries
+	m.selectedIndex = 0
+	m.statusMessage = "Ready"
 }

@@ -128,3 +128,22 @@ func TestReadDirInvalidPath(t *testing.T) {
 		t.Fatalf("expected os.ErrNotExist, got %v", err)
 	}
 }
+
+func TestReadDirParentEntryPath(t *testing.T) {
+	dir := t.TempDir()
+
+	entries, err := ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := filepath.Dir(dir)
+
+	if entries[0].Name != ".." {
+		t.Fatalf("first entry = %q, want ..", entries[0].Name)
+	}
+
+	if entries[0].Path != want {
+		t.Errorf("parent path = %q, want %q", entries[0].Path, want)
+	}
+}

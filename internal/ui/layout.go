@@ -29,6 +29,7 @@ type LayoutState struct {
 	CurrentDir      string
 	Entries         []filesystem.Entry
 	SelectedIndex   int
+	StatusMessage   string
 }
 
 func RenderLayout(width, height int, state LayoutState) string {
@@ -73,7 +74,7 @@ func RenderLayout(width, height int, state LayoutState) string {
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
 		mainArea,
-		statusView.Render(width),
+		statusView.Render(width, state.StatusMessage),
 	)
 }
 
