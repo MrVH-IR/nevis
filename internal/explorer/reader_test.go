@@ -32,8 +32,12 @@ func TestReadDir(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(got) != 4 {
-		t.Fatalf("expected 4 entries, got %d", len(got))
+	if got[0].Name != ".." {
+		t.Fatalf("expected parent entry first, got %q", got[0].Name)
+	}
+
+	if !got[0].IsDir {
+		t.Error("expected parent entry to be a directory")
 	}
 }
 
@@ -53,15 +57,15 @@ func TestDirsBeforeFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(entries) != 2 {
-		t.Fatalf("expected 2 entries, got %d", len(entries))
+	if entries[0].Name != ".." {
+		t.Fatalf("expected parent entry first, got %q", entries[0].Name)
 	}
 
-	if !entries[0].IsDir {
+	if !entries[1].IsDir {
 		t.Error("expected directory to appear before file")
 	}
 
-	if entries[1].IsDir {
+	if entries[2].IsDir {
 		t.Error("expected file after directory")
 	}
 }
@@ -84,6 +88,10 @@ func TestReadDirSortsEntriesByName(t *testing.T) {
 
 	var got []string
 	for _, entry := range entries {
+		if entry.Name == ".." {
+			continue
+		}
+
 		got = append(got, entry.Name)
 	}
 
@@ -100,8 +108,12 @@ func TestReadEmptyDir(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(entries) != 0 {
-		t.Fatalf("expected empty directory, got %d entries", len(entries))
+	if len(entries) != 1 {
+		t.Fatalf("expected only parent entry, got %d entries", len(entries))
+	}
+
+	if entries[0].Name != ".." {
+		t.Fatalf("expected parent entry, got %q", entries[0].Name)
 	}
 }
 

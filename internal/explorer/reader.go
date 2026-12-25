@@ -13,7 +13,7 @@ func ReadDir(path string) ([]Entry, error) {
 		return nil, fmt.Errorf("unable to read directory: %w", err)
 	}
 
-	entries := make([]Entry, 0, len(dirEntries))
+	entries := make([]Entry, 0, len(dirEntries)+1)
 
 	for _, entry := range dirEntries {
 		entries = append(entries, Entry{
@@ -31,5 +31,11 @@ func ReadDir(path string) ([]Entry, error) {
 		return entries[i].Name < entries[j].Name
 	})
 
-	return entries, nil
+	parent := Entry{
+		Name:  "..",
+		Path:  filepath.Join(path),
+		IsDir: true,
+	}
+
+	return append([]Entry{parent}, entries...), nil
 }

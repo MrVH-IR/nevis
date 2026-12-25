@@ -10,11 +10,12 @@ import (
 )
 
 type Model struct {
-	width     int
-	height    int
-	focus     Focus
-	navigator *filesystem.Navigator
-	entries   []filesystem.Entry
+	width         int
+	height        int
+	focus         Focus
+	selectedIndex int
+	navigator     *filesystem.Navigator
+	entries       []filesystem.Entry
 }
 
 func NewModel() (Model, error) {
@@ -54,6 +55,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		case "tab", "shift+tab":
 			m.focus = m.focus.Toggle()
+		case "up":
+			if m.focus == FocusExplorer && m.selectedIndex > 0 {
+				m.selectedIndex--
+			}
+		case "down":
+			if m.focus == FocusExplorer && m.selectedIndex < len(m.entries)-1 {
+				m.selectedIndex++
+			}
 		}
 	}
 
@@ -64,10 +73,13 @@ func (m Model) View() tea.View {
 	view := tea.NewView(ui.RenderLayout(
 		m.width,
 		m.height,
-		m.focus == FocusEditor,
-		m.focus == FocusExplorer,
-		m.navigator.CurrentDir(),
-		m.entries,
+		ui.LayoutState{
+			EditorFocused:   m.focus == FocusEditor,
+			ExplorerFocused: m.focus == FocusExplorer,
+			CurrentDir:      m.navigator.CurrentDir(),
+			Entries:         m.entries,
+			SelectedIndex:   m.selectedIndex,
+		},
 	))
 
 	view.AltScreen = true

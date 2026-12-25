@@ -23,7 +23,7 @@ func TestRender(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := Render(28, 20, true, currentDir, entries)
+	got := Render(28, 20, true, currentDir, entries, 0)
 
 	expected := []string{
 		"EXPLORER",
@@ -46,7 +46,7 @@ func TestRenderWithDimensions(t *testing.T) {
 		height = 20
 	)
 
-	got := Render(width, height, true, "/home/user/project", nil)
+	got := Render(width, height, true, "/home/mrvh/Personal/go/nevis", nil, 0)
 	lines := strings.Split(got, "\n")
 
 	if len(lines) < height {
@@ -64,7 +64,7 @@ func TestRenderDirectorySuffix(t *testing.T) {
 	got := Render(28, 20, true, "/project", []filesystem.Entry{
 		{Name: "src", IsDir: true},
 		{Name: "main.go", IsDir: false},
-	})
+	}, 0)
 
 	if !strings.Contains(got, "src"+string(filepath.Separator)) {
 		t.Fatal("directory suffix is missing")
@@ -72,5 +72,23 @@ func TestRenderDirectorySuffix(t *testing.T) {
 
 	if !strings.Contains(got, "main.go") {
 		t.Fatal("file name is missing")
+	}
+}
+
+func TestRenderSelectedEntry(t *testing.T) {
+	entries := []filesystem.Entry{
+		{Name: "..", IsDir: true},
+		{Name: "cmd", IsDir: true},
+		{Name: "main.go", IsDir: false},
+	}
+
+	got := Render(28, 20, true, "/project", entries, 1)
+
+	if !strings.Contains(got, "cmd/") {
+		t.Fatal("selected entry is missing")
+	}
+
+	if !strings.Contains(got, "\x1b[7m") {
+		t.Fatal("selected entry does not have reverse styling")
 	}
 }

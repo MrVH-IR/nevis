@@ -1,9 +1,9 @@
 package ui
 
 import (
-	filesystem "nevis/internal/explorer"
 	"strings"
 
+	filesystem "nevis/internal/explorer"
 	editorView "nevis/internal/ui/components/editor"
 	explorerView "nevis/internal/ui/components/explorer"
 	statusView "nevis/internal/ui/components/statusbar"
@@ -23,7 +23,15 @@ const (
 	welcomeMessage              = "Welcome to Nevis."
 )
 
-func RenderLayout(width, height int, editorFocused bool, explorerFocused bool, currentDir string, entries []filesystem.Entry) string {
+type LayoutState struct {
+	EditorFocused   bool
+	ExplorerFocused bool
+	CurrentDir      string
+	Entries         []filesystem.Entry
+	SelectedIndex   int
+}
+
+func RenderLayout(width, height int, state LayoutState) string {
 	if width <= 0 || height <= 0 {
 		return terminalSizeWaitingMessage
 	}
@@ -38,23 +46,21 @@ func RenderLayout(width, height int, editorFocused bool, explorerFocused bool, c
 	bodyHeight := height - 1
 	editorHeight := bodyHeight - 2
 
-	explorer := explorerView.Render(explorerWidth, bodyHeight, explorerFocused, currentDir, entries)
+	explorer := explorerView.Render(
+		explorerWidth,
+		bodyHeight,
+		state.ExplorerFocused,
+		state.CurrentDir,
+		state.Entries,
+		state.SelectedIndex,
+	)
 
 	divider := strings.Repeat("│\n", bodyHeight-1) + "│"
 
-	tabs := tabsView.Render(editorWidth, 1)
-
-	horizontalDivider := lipgloss.NewStyle().
-		Width(editorWidth).
-		Render(strings.Repeat("─", editorWidth))
-
-	editor := editorView.Render(editorWidth, editorHeight, welcomeMessage, editorFocused)
-
-	editorArea := lipgloss.JoinVertical(
-		lipgloss.Left,
-		tabs,
-		horizontalDivider,
-		editor,
+	editorArea := renderEditorArea(
+		editorWidth,
+		editorHeight,
+		state.EditorFocused,
 	)
 
 	mainArea := lipgloss.JoinHorizontal(
@@ -64,11 +70,31 @@ func RenderLayout(width, height int, editorFocused bool, explorerFocused bool, c
 		editorArea,
 	)
 
-	statusBar := statusView.Render(width)
-
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
 		mainArea,
-		statusBar,
+		statusView.Render(width),
+	)
+}
+
+func renderEditorArea(width, height int, focused bool) string {
+	tabs := tabsView.Render(width, 1)
+
+	divider := lipgloss.NewStyle().
+		Width(width).
+		Render(strings.Repeat("─", width))
+
+	editor := editorView.Render(
+		width,
+		height,
+		welcomeMessage,
+		focused,
+	)
+
+	return lipgloss.JoinVertical(
+		lipgloss.Left,
+		tabs,
+		divider,
+		editor,
 	)
 }
