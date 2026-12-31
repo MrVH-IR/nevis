@@ -5,9 +5,20 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
+type ReadDirOptions struct {
+	ShowHidden bool
+}
+
 func ReadDir(path string) ([]Entry, error) {
+	return ReadDirWithOptions(path, ReadDirOptions{
+		ShowHidden: true,
+	})
+}
+
+func ReadDirWithOptions(path string, options ReadDirOptions) ([]Entry, error) {
 	dirEntries, err := os.ReadDir(path)
 	if err != nil {
 		return nil, fmt.Errorf("unable to read directory: %w", err)
@@ -16,10 +27,28 @@ func ReadDir(path string) ([]Entry, error) {
 	entries := make([]Entry, 0, len(dirEntries)+1)
 
 	for _, entry := range dirEntries {
+		name := entry.Name()
+
+		if !options.ShowHidden && strings.HasPrefix(name, ".") {
+			continue
+		}
+
+		entryPath := filepath.Join(path, name)
+		isSymlink := entry.Type()&os.ModeSymlink != 0
+		isDir := entry.IsDir()
+
+		if isSymlink {
+			info, err := os.Stat(entryPath)
+			if err == nil {
+				isDir = info.IsDir()
+			}
+		}
+
 		entries = append(entries, Entry{
-			Name:  entry.Name(),
-			Path:  filepath.Join(path, entry.Name()),
-			IsDir: entry.IsDir(),
+			Name:      name,
+			Path:      entryPath,
+			IsDir:     isDir,
+			IsSymlink: isSymlink,
 		})
 	}
 

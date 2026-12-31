@@ -147,3 +147,141 @@ func TestReadDirParentEntryPath(t *testing.T) {
 		t.Errorf("parent path = %q, want %q", entries[0].Path, want)
 	}
 }
+
+func TestReadDirWithOptionsHidesHiddenEntries(t *testing.T) {
+	root := t.TempDir()
+
+	for _, name := range []string{".env", ".config", "main.go"} {
+		path := filepath.Join(root, name)
+
+		if name == ".config" {
+			if err := os.Mkdir(path, 0755); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+
+		if err := os.WriteFile(path, nil, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	entries, err := ReadDirWithOptions(root, ReadDirOptions{
+		ShowHidden: false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := []string{"..", "main.go"}
+
+	var got []string
+	for _, entry := range entries {
+		got = append(got, entry.Name)
+	}
+
+	if !reflect.DeepEqual(got, expected) {
+		t.Fatalf("expected %v, got %v", expected, got)
+	}
+}
+
+func TestReadDirWithOptionsShowsHiddenEntries(t *testing.T) {
+	root := t.TempDir()
+
+	for _, name := range []string{".env", "main.go"} {
+		if err := os.WriteFile(filepath.Join(root, name), nil, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	entries, err := ReadDirWithOptions(root, ReadDirOptions{
+		ShowHidden: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := []string{"..", ".env", "main.go"}
+
+	var got []string
+	for _, entry := range entries {
+		got = append(got, entry.Name)
+	}
+
+	if !reflect.DeepEqual(got, expected) {
+		t.Fatalf("expected %v, got %v", expected, got)
+	}
+}
+
+func TestReadDirSymlinkToDirectory(t *testing.T) {
+	tempDir := t.TempDir()
+
+	targetDir := filepath.Join(tempDir, "target")
+	if err := os.Mkdir(targetDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	linkPath := filepath.Join(tempDir, "directory-link")
+	if err := os.Symlink(targetDir, linkPath); err != nil {
+		t.Skipf("symlink is not supported: %v", err)
+	}
+
+	entries, err := ReadDir(tempDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var found bool
+
+	for _, entry := range entries {
+		if entry.Name != "directory-link" {
+			continue
+		}
+
+		found = true
+
+		if !entry.IsSymlink {
+			t.Error("expected symlink entry")
+		}
+
+		if !entry.IsDir {
+			t.Error("expected symlink to directory to be marked as directory")
+		}
+	}
+
+	if !found {
+		t.Fatal("symlink entry not found")
+	}
+}
+
+func TestReadDirBrokenSymlink(t *testing.T) {
+	tempDir := t.TempDir()
+
+	linkPath := filepath.Join(tempDir, "broken-link")
+	if err := os.Symlink(filepath.Join(tempDir, "missing"), linkPath); err != nil {
+		t.Skipf("symlink is not supported: %v", err)
+	}
+
+	entries, err := ReadDir(tempDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, entry := range entries {
+		if entry.Name != "broken-link" {
+			continue
+		}
+
+		if !entry.IsSymlink {
+			t.Error("expected broken symlink to be marked as symlink")
+		}
+
+		if entry.IsDir {
+			t.Error("expected broken symlink not to be marked as directory")
+		}
+
+		return
+	}
+
+	t.Fatal("broken symlink entry not found")
+}
