@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -64,6 +65,10 @@ func TestModelViewUsesAltScreen(t *testing.T) {
 
 	if !view.AltScreen {
 		t.Error("expected AltScreen to be enabled")
+	}
+
+	if view.MouseMode != tea.MouseModeCellMotion {
+		t.Fatal("expected mouse cell motion mode to be enabled")
 	}
 }
 
@@ -435,5 +440,93 @@ func TestModelMouseSelectExplorerEntry(t *testing.T) {
 	if got.selectedIndex != fileIndex {
 		t.Fatalf("selectedIndex = %d, want %d",
 			got.selectedIndex, fileIndex)
+	}
+}
+
+func TestModelMouseClickFocusesExplorer(t *testing.T) {
+	model := newTestModel(t)
+
+	model.focus = FocusEditor
+
+	updated, cmd := model.Update(tea.MouseClickMsg{
+		Button: tea.MouseLeft,
+		X:      5,
+		Y:      2,
+	})
+
+	if cmd != nil {
+		t.Fatal("unexpected command")
+	}
+
+	got, ok := updated.(Model)
+	if !ok {
+		t.Fatalf("expected app.Model, got %T", updated)
+	}
+
+	if got.focus != FocusExplorer {
+		t.Fatalf("focus = %v, want %v", got.focus, FocusExplorer)
+	}
+}
+
+func TestModelMouseDoubleClickOpensFile(t *testing.T) {
+	root := t.TempDir()
+	filePath := filepath.Join(root, "hello.txt")
+	want := []byte("Hello, Nevis!")
+
+	if err := os.WriteFile(filePath, want, 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	model := newTestModel(t)
+
+	navigator, err := filesystem.NewNavigator(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := filesystem.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model.navigator = navigator
+	model.entries = entries
+
+	fileIndex := -1
+	for i, entry := range entries {
+		if entry.Name == "hello.txt" {
+			fileIndex = i
+			break
+		}
+	}
+
+	if fileIndex == -1 {
+		t.Fatal("hello.txt not found")
+	}
+
+	click := tea.MouseClickMsg{
+		Button: tea.MouseLeft,
+		X:      5,
+		Y:      fileIndex + 2,
+	}
+
+	start := time.Now()
+
+	model.handleMouseClick(click, start)
+
+	if model.openedFilePath != "" {
+		t.Fatal("file should not open after first click")
+	}
+
+	model.handleMouseClick(click, start.Add(200*time.Millisecond))
+
+	if model.openedFilePath != filePath {
+		t.Fatalf("openedFilePath = %q, want %q",
+			model.openedFilePath, filePath)
+	}
+
+	if string(model.openedFileContent) != string(want) {
+		t.Fatalf("openedFileContent = %q, want %q",
+			model.openedFileContent, want)
 	}
 }

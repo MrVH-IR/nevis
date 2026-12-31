@@ -6,21 +6,26 @@ import (
 	"nevis/internal/storage"
 	"nevis/internal/ui"
 	"os"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 )
 
 type Model struct {
-	width             int
-	height            int
-	focus             Focus
-	selectedIndex     int
-	navigator         *filesystem.Navigator
-	entries           []filesystem.Entry
-	statusMessage     string
-	openedFilePath    string
-	openedFileContent []byte
+	width               int
+	height              int
+	focus               Focus
+	selectedIndex       int
+	navigator           *filesystem.Navigator
+	entries             []filesystem.Entry
+	statusMessage       string
+	openedFilePath      string
+	openedFileContent   []byte
+	lastMouseClickAt    time.Time
+	lastMouseClickIndex int
 }
+
+const doubleClickThreshold = 400 * time.Millisecond
 
 func NewModel() (Model, error) {
 	currentDir, err := os.Getwd()
@@ -73,7 +78,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.MouseClickMsg:
 		if msg.Button == tea.MouseLeft {
-			m.selectExplorerEntry(msg)
+			// m.selectExplorerEntry(msg)
+			m.handleMouseClick(msg, time.Now())
 		}
 	}
 
@@ -95,6 +101,7 @@ func (m Model) View() tea.View {
 	))
 
 	view.AltScreen = true
+	view.MouseMode = tea.MouseModeCellMotion
 
 	return view
 }
@@ -177,16 +184,43 @@ func (m *Model) openSelectedItem() {
 	m.statusMessage = "Opened: " + selected.Name
 }
 
-func (m *Model) selectExplorerEntry(msg tea.MouseClickMsg) {
-	if m.focus != FocusExplorer {
-		return
+func (m *Model) selectExplorerEntry(msg tea.MouseClickMsg) (int, bool) {
+	explorerWidth := min(28, max(18, m.width/4))
+
+	if msg.X < 0 || msg.X >= explorerWidth {
+		return -1, false
 	}
+
+	m.focus = FocusExplorer
 
 	index := msg.Y - 2
 
 	if index < 0 || index >= len(m.entries) {
-		return
+		return -1, false
 	}
 
 	m.selectedIndex = index
+
+	return index, true
+}
+
+func (m *Model) handleMouseClick(msg tea.MouseClickMsg, now time.Time) {
+	index, ok := m.selectExplorerEntry(msg)
+	if !ok {
+		m.lastMouseClickAt = now
+		return
+	}
+
+	elapsed := now.Sub(m.lastMouseClickAt)
+
+	isDoubleClick := m.lastMouseClickIndex == index && !m.lastMouseClickAt.IsZero() && elapsed >= 0 && elapsed <= doubleClickThreshold
+
+	if isDoubleClick {
+		m.lastMouseClickAt = time.Time{}
+		m.openSelectedItem()
+		return
+	}
+
+	m.lastMouseClickAt = now
+	m.lastMouseClickIndex = index
 }
