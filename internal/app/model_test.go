@@ -530,3 +530,210 @@ func TestModelMouseDoubleClickOpensFile(t *testing.T) {
 			model.openedFileContent, want)
 	}
 }
+
+func TestModelOpenSymlinkToFile(t *testing.T) {
+	root := t.TempDir()
+
+	targetPath := filepath.Join(root, "target.txt")
+	linkPath := filepath.Join(root, "link.txt")
+	want := []byte("Hello through symlink!\n")
+
+	if err := os.WriteFile(targetPath, want, 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Symlink(targetPath, linkPath); err != nil {
+		t.Skipf("symlink is not supported: %v", err)
+	}
+
+	model := newTestModel(t)
+
+	navigator, err := filesystem.NewNavigator(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := filesystem.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model.navigator = navigator
+	model.entries = entries
+	model.focus = FocusExplorer
+
+	found := false
+
+	for i, entry := range entries {
+		if entry.Name == "link.txt" {
+			model.selectedIndex = i
+			found = true
+			break
+		}
+	}
+
+	if !found {
+		t.Fatal("symlink entry not found")
+	}
+
+	updated, cmd := model.Update(
+		tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter}),
+	)
+
+	if cmd != nil {
+		t.Fatal("unexpected command")
+	}
+
+	got := updated.(Model)
+
+	if got.openedFilePath != linkPath {
+		t.Errorf("opened file path = %q, want %q",
+			got.openedFilePath, linkPath)
+	}
+
+	if string(got.openedFileContent) != string(want) {
+		t.Errorf("opened content = %q, want %q",
+			got.openedFileContent, want)
+	}
+
+	if got.statusMessage != "Opened: link.txt" {
+		t.Errorf("status message = %q, want %q",
+			got.statusMessage, "Opened: link.txt")
+	}
+}
+
+func TestNewModelHidesHiddenFilesByDefault(t *testing.T) {
+	root := t.TempDir()
+
+	hiddenFile := filepath.Join(root, ".env")
+	visibleFile := filepath.Join(root, "main.go")
+
+	if err := os.WriteFile(hiddenFile, []byte("SECRET=value"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(visibleFile, []byte("package main"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	originalDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Chdir(root); err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() {
+		if err := os.Chdir(originalDir); err != nil {
+			t.Errorf("restore working directory: %v", err)
+		}
+	}()
+
+	model, err := NewModel()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if model.showHiddenFiles {
+		t.Fatal("showHiddenFiles = true, want false")
+	}
+
+	for _, entry := range model.entries {
+		if entry.Name == ".env" {
+			t.Error("hidden file .env should not be visible")
+		}
+	}
+
+	found := false
+	for _, entry := range model.entries {
+		if entry.Name == "main.go" {
+			found = true
+			break
+		}
+	}
+
+	if !found {
+		t.Error("expected visible file main.go")
+	}
+}
+
+func TestModelEnterDirectoryKeepsHiddenFilesHidden(t *testing.T) {
+	root := t.TempDir()
+	subDir := filepath.Join(root, "subdir")
+
+	if err := os.Mkdir(subDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(
+		filepath.Join(subDir, ".env"),
+		[]byte("SECRET=value"),
+		0644,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(
+		filepath.Join(subDir, "main.go"),
+		[]byte("package main"),
+		0644,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	navigator, err := filesystem.NewNavigator(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := filesystem.ReadDirWithOptions(
+		root,
+		filesystem.ReadDirOptions{ShowHidden: false},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model := Model{
+		navigator: navigator,
+		entries:   entries,
+		focus:     FocusExplorer,
+	}
+
+	for i, entry := range model.entries {
+		if entry.Name == "subdir" {
+			model.selectedIndex = i
+			break
+		}
+	}
+
+	model.openSelectedDirectory()
+
+	if model.navigator.CurrentDir() != subDir {
+		t.Fatalf(
+			"current directory = %q, want %q",
+			model.navigator.CurrentDir(),
+			subDir,
+		)
+	}
+
+	for _, entry := range model.entries {
+		if entry.Name == ".env" {
+			t.Error("hidden file .env should not be visible after navigation")
+		}
+	}
+
+	found := false
+	for _, entry := range model.entries {
+		if entry.Name == "main.go" {
+			found = true
+			break
+		}
+	}
+
+	if !found {
+		t.Error("expected visible file main.go after navigation")
+	}
+}

@@ -285,3 +285,44 @@ func TestReadDirBrokenSymlink(t *testing.T) {
 
 	t.Fatal("broken symlink entry not found")
 }
+
+func TestReadDirSymlinkToFile(t *testing.T) {
+	tempDir := t.TempDir()
+
+	targetFile := filepath.Join(tempDir, "target.txt")
+	if err := os.WriteFile(targetFile, []byte("hello"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	linkPath := filepath.Join(tempDir, "file-link")
+	if err := os.Symlink(targetFile, linkPath); err != nil {
+		t.Skipf("symlink is not supported: %v", err)
+	}
+
+	entries, err := ReadDir(tempDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, entry := range entries {
+		if entry.Name != "file-link" {
+			continue
+		}
+
+		if !entry.IsSymlink {
+			t.Error("expected symlink entry")
+		}
+
+		if entry.IsDir {
+			t.Error("expected symlink to file not to be marked as directory")
+		}
+
+		if entry.Path != linkPath {
+			t.Errorf("expected path %q, got %q", linkPath, entry.Path)
+		}
+
+		return
+	}
+
+	t.Fatal("symlink entry not found")
+}

@@ -23,6 +23,7 @@ type Model struct {
 	openedFileContent   []byte
 	lastMouseClickAt    time.Time
 	lastMouseClickIndex int
+	showHiddenFiles     bool
 }
 
 const doubleClickThreshold = 400 * time.Millisecond
@@ -37,7 +38,13 @@ func NewModel() (Model, error) {
 		return Model{}, fmt.Errorf("initialize explorer: %w", err)
 	}
 
-	entries, err := filesystem.ReadDir(navigator.CurrentDir())
+	model := Model{
+		focus:           FocusEditor,
+		navigator:       navigator,
+		showHiddenFiles: false,
+		statusMessage:   "Ready",
+	}
+	entries, err := filesystem.ReadDirWithOptions(navigator.CurrentDir(), filesystem.ReadDirOptions{ShowHidden: model.showHiddenFiles})
 	if err != nil {
 		return Model{}, fmt.Errorf("read initial directory: %w", err)
 	}
@@ -144,7 +151,7 @@ func (m *Model) openSelectedDirectory() {
 		return
 	}
 
-	nextEntries, err := filesystem.ReadDir(nextNavigator.CurrentDir())
+	nextEntries, err := filesystem.ReadDirWithOptions(nextNavigator.CurrentDir(), filesystem.ReadDirOptions{ShowHidden: m.showHiddenFiles})
 	if err != nil {
 		m.statusMessage = err.Error()
 		return
