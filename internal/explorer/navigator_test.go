@@ -131,3 +131,77 @@ func TestGoUpAtFilesystemRoot(t *testing.T) {
 		t.Fatalf("expected %q, got %q", root, navigator.CurrentDir())
 	}
 }
+
+func TestEnterSymlinkToDirectory(t *testing.T) {
+	tempDir := t.TempDir()
+
+	targetDir := filepath.Join(tempDir, "target")
+	if err := os.Mkdir(targetDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	linkPath := filepath.Join(tempDir, "directory-link")
+	if err := os.Symlink(targetDir, linkPath); err != nil {
+		t.Skipf("symlink is not supported: %v", err)
+	}
+
+	navigator, err := NewNavigator(tempDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entry := Entry{
+		Name:      "directory-link",
+		Path:      linkPath,
+		IsDir:     true,
+		IsSymlink: true,
+	}
+
+	if err := navigator.Enter(entry); err != nil {
+		t.Fatalf("expected to enter symlink directory: %v", err)
+	}
+
+	if navigator.CurrentDir() != linkPath {
+		t.Errorf("expected current directory %q, got %q",
+			linkPath, navigator.CurrentDir())
+	}
+
+	if err := navigator.GoUp(); err != nil {
+		t.Fatalf("expected to go up from symlink directory: %v", err)
+	}
+
+	if navigator.CurrentDir() != tempDir {
+		t.Errorf("expected parent directory %q, got %q",
+			tempDir, navigator.CurrentDir())
+	}
+}
+
+func TestEnterBrokenSymlink(t *testing.T) {
+	tempDir := t.TempDir()
+
+	linkPath := filepath.Join(tempDir, "broken-link")
+	if err := os.Symlink(filepath.Join(tempDir, "missing"), linkPath); err != nil {
+		t.Skipf("symlink is not supported: %v", err)
+	}
+
+	navigator, err := NewNavigator(tempDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entry := Entry{
+		Name:      "broken-link",
+		Path:      linkPath,
+		IsDir:     false,
+		IsSymlink: true,
+	}
+
+	if err := navigator.Enter(entry); err == nil {
+		t.Fatal("expected error when entering broken symlink")
+	}
+
+	if navigator.CurrentDir() != tempDir {
+		t.Errorf("navigator directory changed unexpectedly: got %q",
+			navigator.CurrentDir())
+	}
+}

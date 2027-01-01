@@ -19,7 +19,7 @@ func TestRenderLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := RenderLayout(120, 40, true, true, currentDir, entries)
+	got := RenderLayout(120, 40, testLayoutState(currentDir, entries))
 
 	expected := []string{
 		"EXPLORER",
@@ -48,7 +48,7 @@ func TestRenderLayoutWithoutTerminalSize(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := RenderLayout(0, 0, true, true, currentDir, entries)
+	got := RenderLayout(0, 0, testLayoutState(currentDir, entries))
 
 	if !strings.Contains(got, "Waiting for terminal size") {
 		t.Errorf("unexpected layout: %q", got)
@@ -66,7 +66,7 @@ func TestRenderLayoutWithSmallTerminal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := RenderLayout(30, 5, true, true, currentDir, entries)
+	got := RenderLayout(30, 5, testLayoutState(currentDir, entries))
 
 	if got != terminalSizeTooSmallMessage {
 		t.Errorf("got %q, want %q", got, terminalSizeTooSmallMessage)
@@ -84,7 +84,7 @@ func TestRenderLayoutEditorContentIsSeparated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := RenderLayout(120, 40, true, true, currentDir, entries)
+	got := RenderLayout(120, 40, testLayoutState(currentDir, entries))
 	lines := strings.Split(got, "\n")
 
 	editorLine := -1
@@ -117,13 +117,12 @@ func TestRenderLayoutEditorContentIsSeparated(t *testing.T) {
 	}
 }
 
-func renderTestLayout(width, height int) string {
-	return RenderLayout(
-		width,
-		height,
-		true,
-		true,
-		"/home/user/project",
-		nil,
-	)
+func testLayoutState(currentDir string, entries []filesystem.Entry) LayoutState {
+	return LayoutState{
+		EditorFocused:   true,
+		ExplorerFocused: true,
+		CurrentDir:      currentDir,
+		Entries:         entries,
+		SelectedIndex:   0,
+	}
 }
